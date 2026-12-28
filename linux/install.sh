@@ -126,7 +126,7 @@ xkb_symbols "basic" {
     key <AB09> { [ colon,      exclam,     division,      backslash       ] };
     key <AB10> { [ equal,      plus,       notequal,      plusminus       ] };
 
-    key <SPCE> { [ space,      space,      nobreakspace                   ] };
+    key <SPCE> { [ space,      space,      nobreakspace,  U202F           ] };
 
     key <KPDL> { [ comma,      KP_Decimal                                 ] };
 
