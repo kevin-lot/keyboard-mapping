@@ -1,54 +1,42 @@
 #!/usr/bin/env bash
+# Installe la disposition "French (iooK)" pour l'utilisateur courant uniquement.
+# Aucun fichier système modifié : survit aux mises à jour de xkeyboard-config et aux upgrades Fedora.
+# Lu par libxkbcommon / libxkbregistry (GNOME, niri, Sway, KDE sous Wayland).
 
-set -o xtrace -o nounset -o pipefail
+set -o errexit -o nounset -o pipefail
 
-INSTALL_PATH=/usr/share/X11/xkb
+XKB_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/xkb"
 MODE=${1:-install}
 
-# uninstall script
 if [[ $MODE == "uninstall" ]]; then
-  for FILE in ${INSTALL_PATH}/rules/base.lst ${INSTALL_PATH}/rules/evdev.lst ${INSTALL_PATH}/rules/base.xml ${INSTALL_PATH}/rules/evdev.xml ${INSTALL_PATH}/symbols/fr; do
-    if [ -f "${FILE}.iook.bck" ]; then
-      mv "${FILE}.iook.bck" "${FILE}"
-    fi
-  done
-
-  echo "Uninstall done."
+  rm -f "$XKB_DIR/symbols/iook"
+  rm -f "$XKB_DIR/rules/evdev.xml"
+  echo "Uninstall done. Déconnecte-toi / reconnecte-toi pour appliquer."
   exit 0
 fi
 
-# install script
-for FILE in ${INSTALL_PATH}/rules/base.lst ${INSTALL_PATH}/rules/evdev.lst ${INSTALL_PATH}/rules/base.xml ${INSTALL_PATH}/rules/evdev.xml ${INSTALL_PATH}/symbols/fr; do
-  if [ ! -f "${FILE}.iook.bck" ]; then
-    cp ${FILE} ${FILE}.iook.bck
-    echo "$FILE saved."
-  fi
-done
+mkdir -p "$XKB_DIR/symbols" "$XKB_DIR/rules"
 
-for FILE in ${INSTALL_PATH}/rules/base.lst ${INSTALL_PATH}/rules/evdev.lst; do
-  sed --in-place '/^! variant$/a \ \ iook            fr: French (iooK)' ${FILE}
-done
+cat >"$XKB_DIR/rules/evdev.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xkbConfigRegistry SYSTEM "xkb.dtd">
+<xkbConfigRegistry version="1.1">
+  <layoutList>
+    <layout>
+      <configItem>
+        <name>iook</name>
+        <shortDescription>fr</shortDescription>
+        <description>French (iooK)</description>
+        <languageList>
+          <iso639Id>fra</iso639Id>
+        </languageList>
+      </configItem>
+    </layout>
+  </layoutList>
+</xkbConfigRegistry>
+EOF
 
-XML_PATH="/xkbConfigRegistry/layoutList/layout/configItem/name[text()=\"fr\"]/../../variantList"
-for FILE in ${INSTALL_PATH}/rules/base.xml ${INSTALL_PATH}/rules/evdev.xml; do
-  xmlstarlet ed --inplace \
-    --subnode "${XML_PATH}" --type elem -n "variant" \
-    --subnode "${XML_PATH}/variant[last()]" --type elem -n "configItem" \
-    --subnode "${XML_PATH}/variant[last()]/configItem" --type elem -n "name" -v "iook" \
-    --subnode "${XML_PATH}/variant[last()]/configItem" --type elem -n "description" -v "French (iooK)" \
-    ${FILE}
-done
-
-cat <<"EOF" >>${INSTALL_PATH}/symbols/fr
-
-// ╔═════════════════╗
-// ║           Shift ║
-// ║ Shift     AltGr ║
-// ║        ╬        ║
-// ║                 ║
-// ║ Sans      AltGr ║
-// ╚═════════════════╝
-
+cat >"$XKB_DIR/symbols/iook" <<'EOF'
 // ┌─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┲━━━━━━━━━┓
 // │ #   │ 1   │ 2   │ 3   │ 4   │ 5   │ 6   │ 7   │ 8   │ 9   │ 0   │     │ _   ┃    ⌫    ┃
 // │ @   │ &   │ é ~ │ " ¨ │ ' ^ │ %   │ |   │ è ` │ ù   │ ç   │ à   │ °   │ -   ┃         ┃
@@ -61,13 +49,10 @@ cat <<"EOF" >>${INSTALL_PATH}/symbols/fr
 // ┣━━━━━━━┳┹────┬┴────┬┴────┬┴────┬┴────┬┴────┬┴────┬┴────┬┴────┬┴────┬┴────┲┷━━━━━┻━━━━━━┫
 // ┃ Shift ┃ > ≥ │ W   │ X   │ C   │ V   │ B   │ N   │ ?   │ .   │ !   │ + ± ┃    Shift    ┃
 // ┃ ⇧     ┃ < ≤ │ w   │ x   │ c   │ v   │ b   │ n   │ ,   │ ;   │ :   │ = ≠ ┃    ⇧        ┃
-// ┣━━━━━━━╋━━━━━┷━┳━━━┷━━━┱─┴─────┴─────┴─────┴─────┴─────┴───┲━┷━━━━━╈━━━━━┻━┳━━━━━━━┳━━━┛
-// ┃ Ctrl  ┃       ┃       ┃ ␣         Espace fine insécable ⍽ ┃ AltGr ┃       ┃ Ctrl  ┃
-// ┃       ┃       ┃       ┃ ␣ Espace       Espace insécable ⍽ ┃       ┃       ┃       ┃
-// ┗━━━━━━━┻━━━━━━━┻━━━━━━━┹───────────────────────────────────┺━━━━━━━┻━━━━━━━┻━━━━━━━┛
+// ┗━━━━━━━┻━━━━━┷━━━━━┷━━━━━┷━━━━━┷━━━━━┷━━━━━┷━━━━━┷━━━━━┷━━━━━┷━━━━━┷━━━━━┻━━━━━━━━━━━━━┛
 
-partial alphanumeric_keys
-xkb_symbols "iook" {
+default partial alphanumeric_keys
+xkb_symbols "basic" {
 
     name[Group1]= "French (iooK)";
 
@@ -88,7 +73,8 @@ xkb_symbols "iook" {
 
     key <BKSP> { [ BackSpace,  Delete                                     ] };
 
-    key <AD01> { [ a,          A,          oa,            OA              ] };
+    // "oa"/"OA" (script d'origine) ne sont pas des keysyms valides : remplacés par å/Å
+    key <AD01> { [ a,          A,          aring,         Aring           ] };
     key <AD02> { [ z,          Z,          guillemotleft                  ] };
     key <AD03> { [ e,          E,          EuroSign                       ] };
     key <AD04> { [ r,          R,          guillemotright                 ] };
@@ -137,4 +123,6 @@ xkb_symbols "iook" {
 };
 EOF
 
-echo "Install done."
+echo "Install done: $XKB_DIR"
+echo "Test : xkbcli compile-keymap --layout iook >/dev/null && echo OK"
+echo "Puis déconnecte-toi / reconnecte-toi."
